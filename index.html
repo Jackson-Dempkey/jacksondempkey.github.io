@@ -1,3 +1,5 @@
+<!-- Responsive viewport -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- ... existing code ... -->
 <!-- Google Fonts: Space Grotesk, JetBrains Mono & Inter -->
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
@@ -64,22 +66,7 @@
     .font-mono-term {
       font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
     }
-
-    /* Full-bleed background canvases */
-    #codeRainCanvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 0;
-      pointer-events: none;
-      opacity: 0.42;
-      /* Fade out early, leaving a clear black buffer above the lower wireframe. */
-      -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 58%, rgba(0, 0, 0, 0.28) 65%, transparent 72%);
-      mask-image: linear-gradient(to bottom, #000 0%, #000 58%, rgba(0, 0, 0, 0.28) 65%, transparent 72%);
-    }
-
-    #terrainCanvas {
+#terrainCanvas {
       position: fixed;
       inset: 0;
       width: 100%;
@@ -110,22 +97,7 @@
         rgba(0, 255, 65, 0.018) 3px
       );
     }
-
-    /* Top-right discreet FX toggle */
-    .theme-toggle {
-      background: var(--toggle-bg);
-      border: 1px solid var(--toggle-border);
-      color: var(--toggle-icon);
-      box-shadow: 0 0 14px rgba(0, 255, 65, 0.12);
-      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
-    }
-    .theme-toggle:hover {
-      transform: scale(1.06);
-      border-color: rgba(0, 255, 65, 0.8);
-      box-shadow: 0 0 22px rgba(0, 255, 65, 0.32);
-    }
-
-    /* Central Hub Stage */
+/* Central Hub Stage */
     .hub-stage {
       position: relative;
       z-index: 10;
@@ -352,63 +324,86 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    /* Responsive Mobile Layout: Clean grid below avatar so icons never clip or overlap */
+    /* Responsive layout for phones, compact screens and touch devices */
     @media (max-width: 560px) {
+      .hub-stage {
+        min-height: 100svh;
+        min-height: 100dvh;
+        justify-content: center;
+        padding: max(1.5rem, env(safe-area-inset-top)) 1rem max(2rem, env(safe-area-inset-bottom));
+      }
       .orbit-wrapper {
         width: 100%;
+        max-width: 100%;
         height: auto;
         flex-direction: column;
-        gap: 2.25rem;
+        gap: clamp(1.5rem, 6vw, 2.25rem);
       }
-      .orbit-track {
-        display: none;
-      }
+      .center-profile { max-width: 100%; }
+      .avatar-ring { width: clamp(88px, 25vw, 112px); height: clamp(88px, 25vw, 112px); }
+      .orbit-track { display: none; }
       .orbit-ring {
         position: static;
         display: flex;
         flex-wrap: wrap;
         justify-content: center;
-        gap: 16px;
-        max-width: 300px;
+        align-items: center;
+        gap: clamp(12px, 3.5vw, 18px);
+        width: min(100%, 340px);
+        padding: 0 4px;
         pointer-events: auto;
       }
       .orbit-node {
         position: relative;
         top: auto;
         left: auto;
+        flex: 0 0 auto;
         margin: 0;
         transform: none !important;
       }
       .orbit-btn {
-        width: 56px;
-        height: 56px;
+        width: clamp(52px, 14vw, 60px);
+        height: clamp(52px, 14vw, 60px);
+        touch-action: manipulation;
       }
-      .orbit-btn svg {
-        width: 24px;
-        height: 24px;
-      }
-      .orbit-tooltip {
-        display: none;
+      .orbit-btn svg { width: 24px; height: 24px; }
+      .orbit-tooltip { display: none; }
+      .subtitle-text { font-size: 10px; letter-spacing: .08em; }
+    }
+
+    @media (max-width: 360px) {
+      .hub-stage { padding-left: 12px; padding-right: 12px; }
+      .orbit-ring { max-width: 280px; gap: 10px; }
+      .orbit-btn { width: 50px; height: 50px; }
+      .title-glow { font-size: 1.35rem; }
+    }
+
+    @media (max-height: 650px) and (min-width: 561px) {
+      .hub-stage { padding-top: 1rem; padding-bottom: 1.5rem; }
+      .orbit-wrapper { transform: scale(.86); }
+    }
+
+    @media (hover: none), (pointer: coarse) {
+      .avatar-ring:hover, .theme-toggle:hover { transform: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
       }
     }
   </style>
 
 <body>
-<!-- 1. Falling Terminal / Code Rain Canvas -->
-<canvas aria-hidden="true" id="codeRainCanvas"></canvas>
 <!-- 2. Animated 3D Green Wireframe Terrain Canvas (Bottom Waves) -->
 <canvas aria-hidden="true" id="terrainCanvas"></canvas>
 <!-- Subtle CRT Scanline Layer -->
 <div aria-hidden="true" class="scanline-overlay"></div>
 <!-- 3. Interactive Mouse-Only Green Sparks Canvas -->
 <canvas aria-hidden="true" id="particleCanvas"></canvas>
-<!-- Discreet Top-Right Rain Toggle -->
-<button aria-label="Toggle code rain intensity" class="theme-toggle fixed top-5 right-5 z-30 w-10 h-10 rounded-full flex items-center justify-center cursor-pointer" id="rainToggle" title="Toggle background code rain" type="button">
-<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24">
-<polyline points="4 17 10 11 4 5"></polyline>
-<line x1="12" x2="20" y1="19" y2="19"></line>
-</svg>
-</button>
 <!-- Main Centered Orbital Hub -->
 <main class="hub-stage">
 <div class="orbit-wrapper" id="orbitWrapper">
@@ -436,7 +431,7 @@
 </radialgradient>
 </defs>
 <rect fill="url(#avatarGrad)" height="100" width="100"></rect>
-<text aria-label="thinking" font-size="46" role="img" text-anchor="middle" x="50" y="61">🤔</text>
+<text aria-label="JD" font-family="Inter, sans-serif" font-size="34" font-weight="600" fill="#00ff41" text-anchor="middle" x="50" y="62">JD</text>
 </svg>
 </div>
 <!-- DISPLAY NAME -->
@@ -468,7 +463,7 @@
 
 <!-- 3. Medium / Blog (Right) -->
 <div class="orbit-node">
-<a aria-label="Medium Blog" class="orbit-btn" href="https://medium.com/@yourusername" rel="noopener noreferrer" target="_blank">
+<a aria-label="Medium Blog" class="orbit-btn" href="PLACEHOLDER / ADD BLOG URL LATER" rel="noopener noreferrer" target="_blank">
 <svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
 <text font-family="Georgia, 'Times New Roman', serif" font-size="19" font-weight="700" text-anchor="middle" x="12" y="18.2">M</text>
 </svg>
@@ -511,23 +506,7 @@
     const WIREFRAME_RGB = rootStyles.getPropertyValue('--wireframe-rgb').trim() || '0, 255, 65';
     const WIREFRAME_ALPHA = parseFloat(rootStyles.getPropertyValue('--wireframe-alpha')) || 0.42;
     const ORBIT_RADIUS = parseFloat(rootStyles.getPropertyValue('--orbit-radius')) || 178;
-
-    /* =====================================================================
-       1. BACKGROUND CODE RAIN TOGGLE
-    ===================================================================== */
-    const rainToggle = document.getElementById('rainToggle');
-    const codeRainCanvas = document.getElementById('codeRainCanvas');
-    let rainEnabled = true;
-
-    rainToggle.addEventListener('click', () => {
-      rainEnabled = !rainEnabled;
-      codeRainCanvas.style.opacity = rainEnabled ? '0.42' : '0';
-      showToast(rainEnabled ? '> code_rain: ON' : '> code_rain: OFF');
-    });
-
-    /* =====================================================================
-       2. TOAST & EMAIL COPY (Safe fallback using execCommand)
-    ===================================================================== */
+    /* 1. Email copy and confirmation */
     const toast = document.getElementById('toast');
     const toastMsg = document.getElementById('toastMsg');
     let toastTimer = null;
@@ -556,118 +535,7 @@
       }
       document.body.removeChild(tempInput);
     });
-
-    /* =====================================================================
-       3. FALLING TERMINAL OUTPUT — TWIN ROUNDED SWOOPS
-       Streams fall from the top and follow two defined curves on either
-       side of the center terminal area: each side slopes down, rounds out,
-       then sweeps sharply upward toward its outer end.
-    ===================================================================== */
-    const rCtx = codeRainCanvas.getContext('2d', { alpha: false });
-    const codeChars = '01{}[]()<>+-=*/&|!?;:0xABCDEF$_';
-    const charCount = codeChars.length;
-    const RAIN_FONT_SIZE = 14;
-    const RAIN_COL_WIDTH = 18;
-    const RAIN_TICK_MS = 45;
-    const ORBIT_NODE_CLEARANCE = 72;
-    const RAIN_CURVE_DEPTH = 112;
-    const RAIN_CURVE_TOP_GAP = 42;
-    let rw = 0, rh = 0, rainColumns = 0, rainDrops = [];
-    let rainAccumulator = 0;
-    let rainArch = { cx: 0, cy: 0, radius: 0, left: 0, right: 0, topY: 0 };
-
-    function updateRainArch() {
-      const hub = document.getElementById('orbitWrapper');
-      const rect = hub.getBoundingClientRect();
-      rainArch.cx = rect.left + rect.width / 2;
-      rainArch.cy = rect.top + rect.height / 2;
-      // Span the full orbit, with enough inset to keep the streams clear of nodes.
-      rainArch.radius = Math.min(
-        rect.width / 2 + ORBIT_NODE_CLEARANCE,
-        Math.max(125, rw * 0.47)
-      );
-      rainArch.topY = rect.top - RAIN_CURVE_TOP_GAP;
-      rainArch.left = Math.max(0, rainArch.cx - rainArch.radius);
-      rainArch.right = Math.min(rw, rainArch.cx + rainArch.radius);
-    }
-
-    function resizeCodeRain() {
-      rw = window.innerWidth;
-      rh = window.innerHeight;
-      codeRainCanvas.width = Math.floor(rw * MAX_DPR);
-      codeRainCanvas.height = Math.floor(rh * MAX_DPR);
-      rCtx.setTransform(MAX_DPR, 0, 0, MAX_DPR, 0, 0);
-      updateRainArch();
-
-      rainColumns = Math.ceil(rw / RAIN_COL_WIDTH);
-      rainDrops = Array.from({ length: rainColumns }, () => ({
-        y: -Math.random() * (rh / RAIN_FONT_SIZE) * 0.9,
-        speed: 0.42 + Math.random() * 0.62
-      }));
-
-      rCtx.fillStyle = '#000000';
-      rCtx.fillRect(0, 0, rw, rh);
-      rCtx.font = `500 ${RAIN_FONT_SIZE}px "JetBrains Mono", monospace`;
-    }
-
-    function stepCodeRain(dt) {
-      if (!rainEnabled) return;
-      rainAccumulator += dt;
-      if (rainAccumulator < RAIN_TICK_MS) return;
-      rainAccumulator %= RAIN_TICK_MS;
-
-      // Preserve short trails without allowing old characters to build up.
-      rCtx.fillStyle = 'rgba(0, 0, 0, 0.16)';
-      rCtx.fillRect(0, 0, rw, rh);
-
-      const { cx, radius, left, right, topY } = rainArch;
-      const headChars = [];
-
-      rCtx.fillStyle = 'rgba(0, 255, 65, 0.68)';
-      for (let i = 0; i < rainColumns; i++) {
-        const x = i * RAIN_COL_WIDTH;
-        if (x < left || x > right) continue;
-
-        // Two mirrored, rounded swoops. From the center terminal area each
-        // side descends into a broad trough, then turns upward near its end.
-        const t = Math.min(1, Math.abs(x - cx) / radius);
-        const turn = 0.68;
-        const smooth = v => v * v * (3 - 2 * v);
-        const curve = t < turn
-          ? smooth(t / turn)
-          : 1 - smooth((t - turn) / (1 - turn));
-        const archFloor = topY + curve * RAIN_CURVE_DEPTH;
-        const drop = rainDrops[i];
-        const y = drop.y * RAIN_FONT_SIZE;
-
-        if (y < archFloor && y >= -RAIN_FONT_SIZE) {
-          const ch = codeChars[(Math.random() * charCount) | 0];
-          if (Math.random() > 0.86) {
-            headChars.push(ch, x, y);
-          } else {
-            rCtx.fillText(ch, x, y);
-          }
-        }
-
-        drop.y += drop.speed;
-        if (y >= archFloor || y > rh) {
-          // Restart above the viewport so each stream visibly falls in from top.
-          drop.y = -Math.random() * Math.max(18, Math.min(rh * 0.72, 520)) / RAIN_FONT_SIZE;
-          drop.speed = 0.42 + Math.random() * 0.62;
-        }
-      }
-
-      if (headChars.length) {
-        rCtx.fillStyle = '#c8ffd2';
-        for (let i = 0; i < headChars.length; i += 3) {
-          rCtx.fillText(headChars[i], headChars[i + 1], headChars[i + 2]);
-        }
-      }
-    }
-
-    /* =====================================================================
-       4. ORBITAL RING ANIMATION (Slow upright orbit, pauses on hover)
-    ===================================================================== */
+    /* 2. Orbital ring animation */
     const orbitWrapper = document.getElementById('orbitWrapper');
     const orbitNodes = Array.from(document.querySelectorAll('.orbit-node'));
     const orbitNodeCount = orbitNodes.length;
@@ -916,7 +784,6 @@
       lastFrameTime = now;
       const dtScale = dt / 16.667;
 
-      stepCodeRain(dt);
       stepOrbit(now, dt);
       stepTerrain(now);
       stepParticles(dtScale);
@@ -925,7 +792,6 @@
     }
 
     function handleResize() {
-      resizeCodeRain();
       resizeTerrain();
       resizeParticles();
     }
