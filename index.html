@@ -1,11 +1,940 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Hello World</title>
-</head>
+<!-- ... existing code ... -->
+<!-- Google Fonts: Space Grotesk, JetBrains Mono & Inter -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+    /* =====================================================================
+       DESIGN TOKENS & THEME VARIABLES
+       Default: Pure deep black terminal/cyberpunk aesthetic (#000000 / #00ff41)
+    ===================================================================== */
+    :root {
+      --bg-color: #000000;
+      --text-primary: #e8ffe8;
+      --text-accent: #00ff41;
+      --text-secondary: rgba(0, 255, 65, 0.72);
+      --wireframe-rgb: 0, 255, 65;
+      --wireframe-alpha: 0.42;
+      --particle-core: 0, 255, 65;
+      --particle-glow: 0, 200, 50;
+      --badge-bg: rgba(0, 14, 4, 0.86);
+      --badge-border: rgba(0, 255, 65, 0.45);
+      --badge-shadow: rgba(0, 255, 65, 0.16);
+      --tooltip-bg: rgba(2, 18, 6, 0.95);
+      --tooltip-text: #00ff41;
+      --toggle-bg: rgba(0, 18, 5, 0.78);
+      --toggle-border: rgba(0, 255, 65, 0.35);
+      --toggle-icon: #00ff41;
+      --avatar-bg: #020802;
+      --avatar-ring: rgba(0, 255, 65, 0.58);
+      --orbit-radius: 178px;
+      --icon-size: 62px;
+    }
+
+    /* Optional alternate high-contrast emerald/matrix theme via toggle */
+    html.dim-matrix {
+      --bg-color: #020602;
+      --wireframe-alpha: 0.28;
+      --badge-border: rgba(0, 255, 65, 0.3);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-color: var(--bg-color);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      transition: background-color 0.4s ease, color 0.4s ease;
+    }
+
+    .font-display {
+      font-family: 'Space Grotesk', 'JetBrains Mono', sans-serif;
+    }
+
+    .font-mono-term {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    /* Full-bleed background canvases */
+    #codeRainCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.42;
+      /* Fade out early, leaving a clear black buffer above the lower wireframe. */
+      -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 58%, rgba(0, 0, 0, 0.28) 65%, transparent 72%);
+      mask-image: linear-gradient(to bottom, #000 0%, #000 58%, rgba(0, 0, 0, 0.28) 65%, transparent 72%);
+    }
+
+    #terrainCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    #particleCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    /* Subtle CRT scanline overlay for terminal polish */
+    .scanline-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 2px,
+        rgba(0, 255, 65, 0.018) 3px
+      );
+    }
+
+    /* Top-right discreet FX toggle */
+    .theme-toggle {
+      background: var(--toggle-bg);
+      border: 1px solid var(--toggle-border);
+      color: var(--toggle-icon);
+      box-shadow: 0 0 14px rgba(0, 255, 65, 0.12);
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .theme-toggle:hover {
+      transform: scale(1.06);
+      border-color: rgba(0, 255, 65, 0.8);
+      box-shadow: 0 0 22px rgba(0, 255, 65, 0.32);
+    }
+
+    /* Central Hub Stage */
+    .hub-stage {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem 5rem;
+    }
+
+    /* Orbital Container (Desktop) */
+    .orbit-wrapper {
+      position: relative;
+      width: 440px;
+      height: 440px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Subtle faint green orbital track ring */
+    .orbit-track {
+      position: absolute;
+      width: calc(var(--orbit-radius) * 2);
+      height: calc(var(--orbit-radius) * 2);
+      border-radius: 9999px;
+      border: 1px dashed rgba(0, 255, 65, 0.22);
+      box-shadow: inset 0 0 40px rgba(0, 255, 65, 0.03), 0 0 30px rgba(0, 255, 65, 0.04);
+      pointer-events: none;
+    }
+
+    /* Central Avatar + Title */
+    .center-profile {
+      position: relative;
+      z-index: 12;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      animation: softFloat 5.5s ease-in-out infinite;
+    }
+
+    @keyframes softFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .avatar-ring {
+      width: 112px;
+      height: 112px;
+      border-radius: 9999px;
+      background: var(--avatar-bg);
+      border: 2px solid var(--avatar-ring);
+      box-shadow:
+        0 0 24px rgba(0, 255, 65, 0.2),
+        inset 0 0 18px rgba(0, 255, 65, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.35s ease;
+    }
+
+    .avatar-ring:hover {
+      transform: scale(1.05);
+      box-shadow:
+        0 0 36px rgba(0, 255, 65, 0.42),
+        inset 0 0 22px rgba(0, 255, 65, 0.22);
+    }
+
+    .avatar-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .title-glow {
+      color: var(--text-primary);
+      text-shadow: 0 0 16px rgba(0, 255, 65, 0.35);
+    }
+
+    /* Subtle subtitle fade-in */
+    .subtitle-text {
+      color: var(--text-secondary);
+      opacity: 0;
+      transform: translateY(4px);
+      animation: fadeSlideUp 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.3s forwards;
+    }
+
+    @keyframes fadeSlideUp {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Orbital Ring Layer (JS smoothly rotates angle & pauses on hover) */
+    .orbit-ring {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    /* Individual Orbital Node */
+    .orbit-node {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: var(--icon-size);
+      height: var(--icon-size);
+      margin-left: calc(var(--icon-size) / -2);
+      margin-top: calc(var(--icon-size) / -2);
+      pointer-events: auto;
+      will-change: transform;
+    }
+
+    .orbit-btn {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--badge-bg);
+      color: var(--text-accent);
+      text-decoration: none;
+      cursor: pointer;
+      border: 1.5px solid var(--badge-border);
+      will-change: transform;
+      box-shadow:
+        0 8px 24px -6px rgba(0, 0, 0, 0.85),
+        0 0 14px var(--badge-shadow);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.28s ease,
+                  background-color 0.28s ease;
+    }
+
+    .orbit-btn:hover,
+    .orbit-btn:focus-visible {
+      transform: scale(1.16);
+      outline: none;
+      background-color: rgba(0, 32, 10, 0.94);
+      border-color: #00ff41;
+      box-shadow:
+        0 0 24px rgba(0, 255, 65, 0.45),
+        0 0 0 5px rgba(0, 255, 65, 0.14);
+    }
+
+    .orbit-btn:active {
+      transform: scale(1.04);
+    }
+
+    /* Crisp SVG sizing */
+    .orbit-btn svg {
+      width: 26px;
+      height: 26px;
+      filter: drop-shadow(0 0 5px rgba(0, 255, 65, 0.35));
+      transition: transform 0.28s ease, filter 0.28s ease;
+    }
+
+    .orbit-btn:hover svg {
+      transform: scale(1.06);
+      filter: drop-shadow(0 0 9px rgba(0, 255, 65, 0.75));
+    }
+
+    /* Floating Terminal Tooltip */
+    .orbit-tooltip {
+      position: absolute;
+      bottom: calc(100% + 10px);
+      left: 50%;
+      transform: translateX(-50%) translateY(6px);
+      background: var(--tooltip-bg);
+      color: var(--tooltip-text);
+      border: 1px solid rgba(0, 255, 65, 0.45);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      padding: 5px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      box-shadow: 0 0 18px rgba(0, 255, 65, 0.22);
+      transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .orbit-btn:hover .orbit-tooltip,
+    .orbit-btn:focus-visible .orbit-tooltip {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Terminal Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(2, 16, 6, 0.96);
+      color: #00ff41;
+      border: 1px solid rgba(0, 255, 65, 0.55);
+      font-family: 'JetBrains Mono', monospace;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+      box-shadow: 0 0 24px rgba(0, 255, 65, 0.22);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Responsive Mobile Layout: Clean grid below avatar so icons never clip or overlap */
+    @media (max-width: 560px) {
+      .orbit-wrapper {
+        width: 100%;
+        height: auto;
+        flex-direction: column;
+        gap: 2.25rem;
+      }
+      .orbit-track {
+        display: none;
+      }
+      .orbit-ring {
+        position: static;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 16px;
+        max-width: 300px;
+        pointer-events: auto;
+      }
+      .orbit-node {
+        position: relative;
+        top: auto;
+        left: auto;
+        margin: 0;
+        transform: none !important;
+      }
+      .orbit-btn {
+        width: 56px;
+        height: 56px;
+      }
+      .orbit-btn svg {
+        width: 24px;
+        height: 24px;
+      }
+      .orbit-tooltip {
+        display: none;
+      }
+    }
+  </style>
+
 <body>
-<h1>Hello, World!</h1>
+<!-- 1. Falling Terminal / Code Rain Canvas -->
+<canvas aria-hidden="true" id="codeRainCanvas"></canvas>
+<!-- 2. Animated 3D Green Wireframe Terrain Canvas (Bottom Waves) -->
+<canvas aria-hidden="true" id="terrainCanvas"></canvas>
+<!-- Subtle CRT Scanline Layer -->
+<div aria-hidden="true" class="scanline-overlay"></div>
+<!-- 3. Interactive Mouse-Only Green Sparks Canvas -->
+<canvas aria-hidden="true" id="particleCanvas"></canvas>
+<!-- Discreet Top-Right Rain Toggle -->
+<button aria-label="Toggle code rain intensity" class="theme-toggle fixed top-5 right-5 z-30 w-10 h-10 rounded-full flex items-center justify-center cursor-pointer" id="rainToggle" title="Toggle background code rain" type="button">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24">
+<polyline points="4 17 10 11 4 5"></polyline>
+<line x1="12" x2="20" y1="19" y2="19"></line>
+</svg>
+</button>
+<!-- Main Centered Orbital Hub -->
+<main class="hub-stage">
+<div class="orbit-wrapper" id="orbitWrapper">
+<!-- Faint green circular guide ring -->
+<div aria-hidden="true" class="orbit-track"></div>
+<!-- =================================================================
+           CENTER PROFILE (Avatar + Display Name + Subtitle)
+           SWAP INSTRUCTIONS:
+           1. To use your own photo/Memoji, uncomment the <img> tag below,
+              replace src="your-avatar.png", and remove the SVG placeholder.
+           2. Edit the <h1> and <p> text for your name and tagline.
+      ================================================================== -->
+<div class="center-profile">
+<div class="avatar-ring mb-4">
+<!--
+            PERSONAL AVATAR SLOT (Uncomment to use your own image):
+            <img src="your-avatar.png" alt="Jackson" class="avatar-img" />
+          -->
+<!-- Default Minimalist Terminal Avatar Placeholder -->
+<svg aria-label="Avatar placeholder" class="w-full h-full" viewbox="0 0 100 100">
+<defs>
+<radialgradient cx="50%" cy="45%" id="avatarGrad" r="60%">
+<stop offset="0%" stop-color="#052e16"></stop>
+<stop offset="100%" stop-color="#000501"></stop>
+</radialgradient>
+</defs>
+<rect fill="url(#avatarGrad)" height="100" width="100"></rect>
+<text aria-label="thinking" font-size="46" role="img" text-anchor="middle" x="50" y="61">🤔</text>
+</svg>
+</div>
+<!-- DISPLAY NAME -->
+<h1 class="font-display title-glow text-2xl sm:text-[26px] font-semibold tracking-tight leading-tight">
+          Jackson's Space
+        </h1>
+<!-- SUBTITLE / TAGLINE -->
+<p class="subtitle-text font-mono-term text-[11px] sm:text-xs font-medium mt-1.5 tracking-wider">
+          IST Student • Milwaukee WI.
+        </p>
+</div>
+<!-- =================================================================
+           ORBITAL ICON RING (7 Badges matching the reference layout)
+           SWAP INSTRUCTIONS:
+           Replace each href="..." URL and tooltip label as needed.
+           The Email button copies your email address with a toast popup.
+      ================================================================== -->
+<nav aria-label="Social and project links" class="orbit-ring" id="orbitRing">
+<!-- 1. GitHub (Top) -->
+<div class="orbit-node">
+<a aria-label="GitHub" class="orbit-btn" href="https://github.com/Jackson-Dempkey" rel="noopener noreferrer" target="_blank">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2z"></path>
+</svg>
+<span class="orbit-tooltip">./github</span>
+</a>
+</div>
+<!-- 2. Twitter / X (Top Right) -->
+
+<!-- 3. Medium / Blog (Right) -->
+<div class="orbit-node">
+<a aria-label="Medium Blog" class="orbit-btn" href="https://medium.com/@yourusername" rel="noopener noreferrer" target="_blank">
+<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
+<text font-family="Georgia, 'Times New Roman', serif" font-size="19" font-weight="700" text-anchor="middle" x="12" y="18.2">M</text>
+</svg>
+<span class="orbit-tooltip">./blog</span>
+</a>
+</div>
+<!-- 4. Server / Homelab (Bottom Right) -->
+
+<!-- 5. Pf / Projects Portfolio (Bottom) -->
+
+<!-- 6. Music / Audio (Bottom Left) -->
+
+<!-- 7. Email (Left — Copies address with toast notification) -->
+<div class="orbit-node">
+<button aria-label="Copy Email Address" class="orbit-btn" data-email="me@jacksondempkey.com" id="emailBtn" type="button">
+<svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24">
+<rect height="14" rx="2" width="18" x="3" y="5"></rect>
+<path d="m3 7 9 6 9-6"></path>
+</svg>
+<span class="orbit-tooltip">./email</span>
+</button>
+</div>
+</nav>
+</div>
+</main>
+<!-- Toast Notification Element -->
+<div aria-live="polite" class="toast" id="toast" role="status">
+<svg class="w-4 h-4 text-[#00ff41]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewbox="0 0 24 24">
+<polyline points="20 6 9 17 4 12"></polyline>
+</svg>
+<span id="toastMsg">copied to clipboard</span>
+</div>
+<script>
+    /* =====================================================================
+       SHARED PERFORMANCE CONFIG & CACHED THEME VALUES
+       Reading CSS variables once avoids forced style recalcs every frame.
+    ===================================================================== */
+    const MAX_DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+    const rootStyles = getComputedStyle(document.documentElement);
+    const WIREFRAME_RGB = rootStyles.getPropertyValue('--wireframe-rgb').trim() || '0, 255, 65';
+    const WIREFRAME_ALPHA = parseFloat(rootStyles.getPropertyValue('--wireframe-alpha')) || 0.42;
+    const ORBIT_RADIUS = parseFloat(rootStyles.getPropertyValue('--orbit-radius')) || 178;
+
+    /* =====================================================================
+       1. BACKGROUND CODE RAIN TOGGLE
+    ===================================================================== */
+    const rainToggle = document.getElementById('rainToggle');
+    const codeRainCanvas = document.getElementById('codeRainCanvas');
+    let rainEnabled = true;
+
+    rainToggle.addEventListener('click', () => {
+      rainEnabled = !rainEnabled;
+      codeRainCanvas.style.opacity = rainEnabled ? '0.42' : '0';
+      showToast(rainEnabled ? '> code_rain: ON' : '> code_rain: OFF');
+    });
+
+    /* =====================================================================
+       2. TOAST & EMAIL COPY (Safe fallback using execCommand)
+    ===================================================================== */
+    const toast = document.getElementById('toast');
+    const toastMsg = document.getElementById('toastMsg');
+    let toastTimer = null;
+
+    function showToast(message) {
+      toastMsg.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+    }
+
+    const emailBtn = document.getElementById('emailBtn');
+    emailBtn.addEventListener('click', () => {
+      const email = emailBtn.getAttribute('data-email');
+      const tempInput = document.createElement('textarea');
+      tempInput.value = email;
+      tempInput.style.position = 'fixed';
+      tempInput.style.opacity = '0';
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast(`> copied: ${email}`);
+      } catch (err) {
+        showToast(email);
+      }
+      document.body.removeChild(tempInput);
+    });
+
+    /* =====================================================================
+       3. FALLING TERMINAL OUTPUT — TWIN ROUNDED SWOOPS
+       Streams fall from the top and follow two defined curves on either
+       side of the center terminal area: each side slopes down, rounds out,
+       then sweeps sharply upward toward its outer end.
+    ===================================================================== */
+    const rCtx = codeRainCanvas.getContext('2d', { alpha: false });
+    const codeChars = '01{}[]()<>+-=*/&|!?;:0xABCDEF$_';
+    const charCount = codeChars.length;
+    const RAIN_FONT_SIZE = 14;
+    const RAIN_COL_WIDTH = 18;
+    const RAIN_TICK_MS = 45;
+    const ORBIT_NODE_CLEARANCE = 72;
+    const RAIN_CURVE_DEPTH = 112;
+    const RAIN_CURVE_TOP_GAP = 42;
+    let rw = 0, rh = 0, rainColumns = 0, rainDrops = [];
+    let rainAccumulator = 0;
+    let rainArch = { cx: 0, cy: 0, radius: 0, left: 0, right: 0, topY: 0 };
+
+    function updateRainArch() {
+      const hub = document.getElementById('orbitWrapper');
+      const rect = hub.getBoundingClientRect();
+      rainArch.cx = rect.left + rect.width / 2;
+      rainArch.cy = rect.top + rect.height / 2;
+      // Span the full orbit, with enough inset to keep the streams clear of nodes.
+      rainArch.radius = Math.min(
+        rect.width / 2 + ORBIT_NODE_CLEARANCE,
+        Math.max(125, rw * 0.47)
+      );
+      rainArch.topY = rect.top - RAIN_CURVE_TOP_GAP;
+      rainArch.left = Math.max(0, rainArch.cx - rainArch.radius);
+      rainArch.right = Math.min(rw, rainArch.cx + rainArch.radius);
+    }
+
+    function resizeCodeRain() {
+      rw = window.innerWidth;
+      rh = window.innerHeight;
+      codeRainCanvas.width = Math.floor(rw * MAX_DPR);
+      codeRainCanvas.height = Math.floor(rh * MAX_DPR);
+      rCtx.setTransform(MAX_DPR, 0, 0, MAX_DPR, 0, 0);
+      updateRainArch();
+
+      rainColumns = Math.ceil(rw / RAIN_COL_WIDTH);
+      rainDrops = Array.from({ length: rainColumns }, () => ({
+        y: -Math.random() * (rh / RAIN_FONT_SIZE) * 0.9,
+        speed: 0.42 + Math.random() * 0.62
+      }));
+
+      rCtx.fillStyle = '#000000';
+      rCtx.fillRect(0, 0, rw, rh);
+      rCtx.font = `500 ${RAIN_FONT_SIZE}px "JetBrains Mono", monospace`;
+    }
+
+    function stepCodeRain(dt) {
+      if (!rainEnabled) return;
+      rainAccumulator += dt;
+      if (rainAccumulator < RAIN_TICK_MS) return;
+      rainAccumulator %= RAIN_TICK_MS;
+
+      // Preserve short trails without allowing old characters to build up.
+      rCtx.fillStyle = 'rgba(0, 0, 0, 0.16)';
+      rCtx.fillRect(0, 0, rw, rh);
+
+      const { cx, radius, left, right, topY } = rainArch;
+      const headChars = [];
+
+      rCtx.fillStyle = 'rgba(0, 255, 65, 0.68)';
+      for (let i = 0; i < rainColumns; i++) {
+        const x = i * RAIN_COL_WIDTH;
+        if (x < left || x > right) continue;
+
+        // Two mirrored, rounded swoops. From the center terminal area each
+        // side descends into a broad trough, then turns upward near its end.
+        const t = Math.min(1, Math.abs(x - cx) / radius);
+        const turn = 0.68;
+        const smooth = v => v * v * (3 - 2 * v);
+        const curve = t < turn
+          ? smooth(t / turn)
+          : 1 - smooth((t - turn) / (1 - turn));
+        const archFloor = topY + curve * RAIN_CURVE_DEPTH;
+        const drop = rainDrops[i];
+        const y = drop.y * RAIN_FONT_SIZE;
+
+        if (y < archFloor && y >= -RAIN_FONT_SIZE) {
+          const ch = codeChars[(Math.random() * charCount) | 0];
+          if (Math.random() > 0.86) {
+            headChars.push(ch, x, y);
+          } else {
+            rCtx.fillText(ch, x, y);
+          }
+        }
+
+        drop.y += drop.speed;
+        if (y >= archFloor || y > rh) {
+          // Restart above the viewport so each stream visibly falls in from top.
+          drop.y = -Math.random() * Math.max(18, Math.min(rh * 0.72, 520)) / RAIN_FONT_SIZE;
+          drop.speed = 0.42 + Math.random() * 0.62;
+        }
+      }
+
+      if (headChars.length) {
+        rCtx.fillStyle = '#c8ffd2';
+        for (let i = 0; i < headChars.length; i += 3) {
+          rCtx.fillText(headChars[i], headChars[i + 1], headChars[i + 2]);
+        }
+      }
+    }
+
+    /* =====================================================================
+       4. ORBITAL RING ANIMATION (Slow upright orbit, pauses on hover)
+    ===================================================================== */
+    const orbitWrapper = document.getElementById('orbitWrapper');
+    const orbitNodes = Array.from(document.querySelectorAll('.orbit-node'));
+    const orbitNodeCount = orbitNodes.length;
+    const TWO_PI = Math.PI * 2;
+    let orbitAngle = -Math.PI / 2; // Start first icon (GitHub) directly at 12 o'clock
+    let isOrbitPaused = false;
+    const ORBIT_SPEED = 0.00018;
+
+    orbitWrapper.addEventListener('mouseenter', () => { isOrbitPaused = true; });
+    orbitWrapper.addEventListener('mouseleave', () => { isOrbitPaused = false; });
+
+    function stepOrbit(now, dt) {
+      if (window.innerWidth <= 560) return;
+      if (!isOrbitPaused) {
+        orbitAngle += ORBIT_SPEED * dt;
+      }
+      const radius = ORBIT_RADIUS;
+      for (let i = 0; i < orbitNodeCount; i++) {
+        const theta = orbitAngle + (i * TWO_PI) / orbitNodeCount;
+        const bob = Math.sin(now * 0.0014 + i * 1.1) * 4;
+        const x = Math.cos(theta) * radius;
+        const y = Math.sin(theta) * radius + bob;
+        orbitNodes[i].style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+      }
+    }
+
+    /* =====================================================================
+       5. ANIMATED 3D GREEN WIREFRAME TERRAIN (Zero shadowBlur, Batched Paths)
+       - Optimal 42x16 grid density with pre-computed edge Gaussian weights.
+       - Batches all lines into a minimal number of stroke() calls.
+    ===================================================================== */
+    const terrainCanvas = document.getElementById('terrainCanvas');
+    const tCtx = terrainCanvas.getContext('2d');
+    const TERRAIN_COLS = 42;
+    const TERRAIN_ROWS = 16;
+    let tw = 0, th = 0;
+    let mouseX = 0.5, mouseY = 0.5;
+    let smoothMX = 0.5, smoothMY = 0.5;
+
+    // Pre-allocated coordinate buffers & static X-axis edge weights
+    const gridX = new Float32Array(TERRAIN_ROWS * (TERRAIN_COLS + 1));
+    const gridY = new Float32Array(TERRAIN_ROWS * (TERRAIN_COLS + 1));
+    const xNorms = new Float32Array(TERRAIN_COLS + 1);
+    const edgeHeights = new Float32Array(TERRAIN_COLS + 1);
+
+    for (let c = 0; c <= TERRAIN_COLS; c++) {
+      const xn = (c / TERRAIN_COLS) * 2 - 1;
+      xNorms[c] = xn;
+      const edgeLeft = Math.exp(-Math.pow((xn + 0.72) / 0.34, 2)) * 1.35;
+      const edgeRight = Math.exp(-Math.pow((xn - 0.78) / 0.32, 2)) * 1.2;
+      edgeHeights[c] = edgeLeft + edgeRight;
+    }
+
+    function resizeTerrain() {
+      tw = window.innerWidth;
+      th = window.innerHeight;
+      terrainCanvas.width = Math.floor(tw * MAX_DPR);
+      terrainCanvas.height = Math.floor(th * MAX_DPR);
+      tCtx.setTransform(MAX_DPR, 0, 0, MAX_DPR, 0, 0);
+    }
+
+    window.addEventListener('mousemove', (e) => {
+      mouseX = e.clientX / window.innerWidth;
+      mouseY = e.clientY / window.innerHeight;
+      spawnCursorSparks(e.clientX, e.clientY);
+    }, { passive: true });
+
+    window.addEventListener('touchmove', (e) => {
+      if (e.touches && e.touches.length > 0) {
+        const touch = e.touches[0];
+        spawnCursorSparks(touch.clientX, touch.clientY);
+      }
+    }, { passive: true });
+
+    function stepTerrain(now) {
+      const time = now * 0.001;
+      smoothMX += (mouseX - smoothMX) * 0.05;
+      smoothMY += (mouseY - smoothMY) * 0.05;
+
+      tCtx.clearRect(0, 0, tw, th);
+
+      const stride = TERRAIN_COLS + 1;
+      const parallaxX = (smoothMX - 0.5) * 55;
+      const parallaxY = (smoothMY - 0.5) * 18;
+      const baseY = th * 0.96 + parallaxY;
+      const halfW = tw * 0.5;
+      const spanX = tw * 0.58;
+      const tWave1 = time * 0.55;
+      const tWave2 = time * 0.42;
+      const tRipple = time * 0.8;
+      const mxOffset = smoothMX - 0.5;
+
+      for (let r = 0; r < TERRAIN_ROWS; r++) {
+        const zNorm = r / (TERRAIN_ROWS - 1);
+        const depthScale = 0.72 + zNorm * 0.52;
+        const yOffset = (1 - zNorm) * (th * 0.19);
+        const edgeScale = 0.45 + zNorm * 0.65;
+        const zW1 = zNorm * 3.1;
+        const zW2 = zNorm * 4.4;
+        const zRip = zNorm * 2.5;
+        const pShift = parallaxX * (1 - zNorm);
+        const rowBase = r * stride;
+
+        for (let c = 0; c <= TERRAIN_COLS; c++) {
+          const xn = xNorms[c];
+          const wave1 = Math.sin(xn * 4.6 + tWave1 + zW1) * 0.28;
+          const wave2 = Math.cos(xn * 3.2 - tWave2 + zW2) * 0.22;
+          const ripple = Math.sin((xn + mxOffset) * 6.5 - zRip + tRipple) * 0.14;
+          const h = edgeHeights[c] * edgeScale + wave1 + wave2 + ripple;
+
+          gridX[rowBase + c] = halfW + xn * spanX * depthScale + pShift;
+          gridY[rowBase + c] = baseY - yOffset - h * 52 * depthScale;
+        }
+      }
+
+      // Layer 1: subtle wider translucent glow stroke (replaces expensive shadowBlur)
+      tCtx.lineWidth = 2.6;
+      tCtx.strokeStyle = `rgba(${WIREFRAME_RGB}, ${(WIREFRAME_ALPHA * 0.16).toFixed(3)})`;
+      tCtx.beginPath();
+      for (let r = 0; r < TERRAIN_ROWS; r++) {
+        const rowBase = r * stride;
+        tCtx.moveTo(gridX[rowBase], gridY[rowBase]);
+        for (let c = 1; c <= TERRAIN_COLS; c++) {
+          tCtx.lineTo(gridX[rowBase + c], gridY[rowBase + c]);
+        }
+      }
+      tCtx.stroke();
+
+      // Layer 2: crisp horizontal green wireframe lines (batched in 3 depth bands)
+      tCtx.lineWidth = 1.05;
+      for (let band = 0; band < 3; band++) {
+        const startR = Math.floor((band * TERRAIN_ROWS) / 3);
+        const endR = Math.floor(((band + 1) * TERRAIN_ROWS) / 3);
+        const midFade = Math.pow(1 - (startR + endR) / (2 * TERRAIN_ROWS), 0.72) * 0.8 + 0.2;
+        tCtx.strokeStyle = `rgba(${WIREFRAME_RGB}, ${(WIREFRAME_ALPHA * midFade).toFixed(3)})`;
+        tCtx.beginPath();
+        for (let r = startR; r < endR; r++) {
+          const rowBase = r * stride;
+          tCtx.moveTo(gridX[rowBase], gridY[rowBase]);
+          for (let c = 1; c <= TERRAIN_COLS; c++) {
+            tCtx.lineTo(gridX[rowBase + c], gridY[rowBase + c]);
+          }
+        }
+        tCtx.stroke();
+      }
+
+      // Layer 3: vertical perspective lines (single batched path)
+      tCtx.strokeStyle = `rgba(${WIREFRAME_RGB}, ${(WIREFRAME_ALPHA * 0.52).toFixed(3)})`;
+      tCtx.beginPath();
+      for (let c = 0; c <= TERRAIN_COLS; c++) {
+        tCtx.moveTo(gridX[c], gridY[c]);
+        for (let r = 1; r < TERRAIN_ROWS; r++) {
+          tCtx.lineTo(gridX[r * stride + c], gridY[r * stride + c]);
+        }
+      }
+      tCtx.stroke();
+    }
+
+    /* =====================================================================
+       6. MOUSE-ONLY TERMINAL GREEN SPARKS (Zero-Allocation Swap-Remove)
+       - Capped at 50 active particles.
+       - Simple crisp circle fills with no shadowBlur or radial gradients.
+    ===================================================================== */
+    const particleCanvas = document.getElementById('particleCanvas');
+    const pCtx = particleCanvas.getContext('2d');
+    const MAX_SPARKS = 50;
+    const cursorSparks = [];
+    let pw = 0, ph = 0;
+
+    function resizeParticles() {
+      pw = window.innerWidth;
+      ph = window.innerHeight;
+      particleCanvas.width = Math.floor(pw * MAX_DPR);
+      particleCanvas.height = Math.floor(ph * MAX_DPR);
+      pCtx.setTransform(MAX_DPR, 0, 0, MAX_DPR, 0, 0);
+    }
+
+    function spawnCursorSparks(x, y) {
+      for (let i = 0; i < 2; i++) {
+        if (cursorSparks.length >= MAX_SPARKS) {
+          // Overwrite oldest slot directly without allocating
+          const recycle = cursorSparks[0];
+          recycle.x = x + (Math.random() - 0.5) * 10;
+          recycle.y = y + (Math.random() - 0.5) * 10;
+          recycle.vx = (Math.random() - 0.5) * 1.4;
+          recycle.vy = (Math.random() - 0.5) * 1.4 - 0.45;
+          recycle.size = 1.6 + Math.random() * 2.2;
+          recycle.life = 1;
+          recycle.decay = 0.025 + Math.random() * 0.018;
+        } else {
+          cursorSparks.push({
+            x: x + (Math.random() - 0.5) * 10,
+            y: y + (Math.random() - 0.5) * 10,
+            vx: (Math.random() - 0.5) * 1.4,
+            vy: (Math.random() - 0.5) * 1.4 - 0.45,
+            size: 1.6 + Math.random() * 2.2,
+            life: 1,
+            decay: 0.025 + Math.random() * 0.018
+          });
+        }
+      }
+    }
+
+    function stepParticles(dtScale) {
+      pCtx.clearRect(0, 0, pw, ph);
+      if (cursorSparks.length === 0) return;
+
+      for (let i = cursorSparks.length - 1; i >= 0; i--) {
+        const sp = cursorSparks[i];
+        sp.x += sp.vx * dtScale;
+        sp.y += sp.vy * dtScale;
+        sp.life -= sp.decay * dtScale;
+
+        if (sp.life <= 0) {
+          // Swap-remove dead particle in O(1) without shifting array
+          const last = cursorSparks.pop();
+          if (i < cursorSparks.length) {
+            cursorSparks[i] = last;
+          }
+          continue;
+        }
+
+        const r = sp.size * sp.life;
+        pCtx.globalAlpha = sp.life * 0.4;
+        pCtx.fillStyle = '#00ff41';
+        pCtx.beginPath();
+        pCtx.arc(sp.x, sp.y, r * 2.2, 0, TWO_PI);
+        pCtx.fill();
+
+        pCtx.globalAlpha = sp.life * 0.95;
+        pCtx.fillStyle = '#c8ffd2';
+        pCtx.beginPath();
+        pCtx.arc(sp.x, sp.y, r, 0, TWO_PI);
+        pCtx.fill();
+      }
+      pCtx.globalAlpha = 1;
+    }
+
+    /* =====================================================================
+       7. SINGLE UNIFIED 60 FPS ANIMATION LOOP & RESIZE HANDLER
+    ===================================================================== */
+    let lastFrameTime = performance.now();
+
+    function animate(now) {
+      const dt = Math.min(now - lastFrameTime, 50);
+      lastFrameTime = now;
+      const dtScale = dt / 16.667;
+
+      stepCodeRain(dt);
+      stepOrbit(now, dt);
+      stepTerrain(now);
+      stepParticles(dtScale);
+
+      requestAnimationFrame(animate);
+    }
+
+    function handleResize() {
+      resizeCodeRain();
+      resizeTerrain();
+      resizeParticles();
+    }
+
+    window.addEventListener('resize', handleResize, { passive: true });
+    window.addEventListener('load', () => {
+      handleResize();
+      lastFrameTime = performance.now();
+      requestAnimationFrame(animate);
+    });
+  </script>
 </body>
-</html>
