@@ -1,546 +1,678 @@
-<!-- Responsive viewport -->
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- ... existing code ... -->
-<!-- Google Fonts: Space Grotesk, JetBrains Mono & Inter -->
-<link href="https://fonts.googleapis.com" rel="preconnect"/>
-<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
-<!-- Tailwind CSS -->
-<script src="https://cdn.tailwindcss.com"></script>
-<style>
-    /* =====================================================================
-       DESIGN TOKENS & THEME VARIABLES
-       Default: Pure deep black terminal/cyberpunk aesthetic (#000000 / #00ff41)
-    ===================================================================== */
-    :root {
-      --bg-color: #000000;
-      --text-primary: #e8ffe8;
-      --text-accent: #00ff41;
-      --text-secondary: rgba(0, 255, 65, 0.72);
-      --wireframe-rgb: 0, 255, 65;
-      --wireframe-alpha: 0.42;
-      --particle-core: 0, 255, 65;
-      --particle-glow: 0, 200, 50;
-      --badge-bg: rgba(0, 14, 4, 0.86);
-      --badge-border: rgba(0, 255, 65, 0.45);
-      --badge-shadow: rgba(0, 255, 65, 0.16);
-      --tooltip-bg: rgba(2, 18, 6, 0.95);
-      --tooltip-text: #00ff41;
-      --toggle-bg: rgba(0, 18, 5, 0.78);
-      --toggle-border: rgba(0, 255, 65, 0.35);
-      --toggle-icon: #00ff41;
-      --avatar-bg: #020802;
-      --avatar-ring: rgba(0, 255, 65, 0.58);
-      --orbit-radius: 178px;
-      --icon-size: 62px;
-    }
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Jackson's Space — IST Student &amp; Developer</title>
+    <link href="https://fonts.googleapis.com" rel="preconnect" />
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+    <style>
+        :root {
+            --bg-color: #020503;
+            --text-primary: #eefef1;
+            --text-muted: rgba(200, 240, 210, 0.68);
+            --text-accent: #00ff41;
+            --text-secondary: rgba(0, 255, 65, 0.8);
+            --badge-bg: rgba(3, 14, 7, 0.88);
+            --badge-border: rgba(0, 255, 65, 0.45);
+            --badge-shadow: rgba(0, 255, 65, 0.16);
+            --tooltip-bg: rgba(3, 16, 8, 0.96);
+            --tooltip-text: #00ff41;
+            --avatar-bg: #020904;
+            --avatar-ring: rgba(0, 255, 65, 0.65);
+            --orbit-radius: 190px;
+            --icon-size: 64px;
+        }
 
-    /* Optional alternate high-contrast emerald/matrix theme via toggle */
-    html.dim-matrix {
-      --bg-color: #020602;
-      --wireframe-alpha: 0.28;
-      --badge-border: rgba(0, 255, 65, 0.3);
-    }
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
 
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100vh;
+            overflow-x: hidden;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
 
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      min-height: 100vh;
-      overflow-x: hidden;
-      background-color: var(--bg-color);
-      color: var(--text-primary);
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      transition: background-color 0.4s ease, color 0.4s ease;
-    }
+        .font-display { font-family: 'Space Grotesk', 'JetBrains Mono', sans-serif; }
+        .font-mono-term { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
 
-    .font-display {
-      font-family: 'Space Grotesk', 'JetBrains Mono', sans-serif;
-    }
+        .ambient-glow {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background:
+                    radial-gradient(circle at 50% 46%, rgba(0, 255, 65, 0.12) 0%, rgba(0, 40, 14, 0.08) 28%, transparent 62%),
+                    radial-gradient(ellipse at 50% 100%, rgba(0, 255, 65, 0.06) 0%, transparent 50%);
+        }
 
-    .font-mono-term {
-      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-    }
-#terrainCanvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 1;
-      pointer-events: none;
-    }
+        .scanline-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 2;
+            pointer-events: none;
+            background: repeating-linear-gradient(
+                    to bottom,
+                    transparent 0px,
+                    transparent 2px,
+                    rgba(0, 255, 65, 0.014) 3px
+            );
+        }
 
-    #particleCanvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 3;
-      pointer-events: none;
-    }
+        .hub-stage {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1rem 4.5rem;
+        }
 
-    /* Subtle CRT scanline overlay for terminal polish */
-    .scanline-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 2;
-      pointer-events: none;
-      background: repeating-linear-gradient(
-        to bottom,
-        transparent 0px,
-        transparent 2px,
-        rgba(0, 255, 65, 0.018) 3px
-      );
-    }
-/* Central Hub Stage */
-    .hub-stage {
-      position: relative;
-      z-index: 10;
-      width: 100%;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 2rem 1rem 5rem;
-    }
+        .orbit-wrapper {
+            position: relative;
+            width: 460px;
+            height: 460px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
 
-    /* Orbital Container (Desktop) */
-    .orbit-wrapper {
-      position: relative;
-      width: 440px;
-      height: 440px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
+        .orbit-track {
+            position: absolute;
+            width: calc(var(--orbit-radius) * 2);
+            height: calc(var(--orbit-radius) * 2);
+            border-radius: 9999px;
+            border: 1px dashed rgba(0, 255, 65, 0.24);
+            box-shadow: inset 0 0 50px rgba(0, 255, 65, 0.03), 0 0 40px rgba(0, 255, 65, 0.05);
+            pointer-events: none;
+            animation: spinSlow 60s linear infinite;
+        }
 
-    /* Subtle faint green orbital track ring */
-    .orbit-track {
-      position: absolute;
-      width: calc(var(--orbit-radius) * 2);
-      height: calc(var(--orbit-radius) * 2);
-      border-radius: 9999px;
-      border: 1px dashed rgba(0, 255, 65, 0.22);
-      box-shadow: inset 0 0 40px rgba(0, 255, 65, 0.03), 0 0 30px rgba(0, 255, 65, 0.04);
-      pointer-events: none;
-    }
+        .orbit-track-inner {
+            position: absolute;
+            width: calc(var(--orbit-radius) * 1.48);
+            height: calc(var(--orbit-radius) * 1.48);
+            border-radius: 9999px;
+            border: 1px solid rgba(0, 255, 65, 0.1);
+            pointer-events: none;
+        }
 
-    /* Central Avatar + Title */
-    .center-profile {
-      position: relative;
-      z-index: 12;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      animation: softFloat 5.5s ease-in-out infinite;
-    }
+        @keyframes spinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
 
-    @keyframes softFloat {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-6px); }
-    }
+        .center-profile {
+            position: relative;
+            z-index: 12;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            animation: softFloat 5.5s ease-in-out infinite;
+        }
 
-    .avatar-ring {
-      width: 112px;
-      height: 112px;
-      border-radius: 9999px;
-      background: var(--avatar-bg);
-      border: 2px solid var(--avatar-ring);
-      box-shadow:
-        0 0 24px rgba(0, 255, 65, 0.2),
-        inset 0 0 18px rgba(0, 255, 65, 0.12);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-                  box-shadow 0.35s ease;
-    }
+        @keyframes softFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
 
-    .avatar-ring:hover {
-      transform: scale(1.05);
-      box-shadow:
-        0 0 36px rgba(0, 255, 65, 0.42),
-        inset 0 0 22px rgba(0, 255, 65, 0.22);
-    }
+        .avatar-ring {
+            position: relative;
+            width: 118px;
+            height: 118px;
+            margin-bottom: 1rem;
+            border-radius: 9999px;
+            background: var(--avatar-bg);
+            border: 2px solid var(--avatar-ring);
+            box-shadow: 0 0 28px rgba(0, 255, 65, 0.22), inset 0 0 20px rgba(0, 255, 65, 0.14);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+        }
 
-    .avatar-img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
+        .avatar-ring:hover {
+            transform: scale(1.06);
+            box-shadow: 0 0 42px rgba(0, 255, 65, 0.45), inset 0 0 24px rgba(0, 255, 65, 0.25);
+        }
 
-    .title-glow {
-      color: var(--text-primary);
-      text-shadow: 0 0 16px rgba(0, 255, 65, 0.35);
-    }
+        .title-glow {
+            margin: 0;
+            color: var(--text-primary);
+            font-size: 1.75rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            line-height: 1.2;
+            text-shadow: 0 0 18px rgba(0, 255, 65, 0.38);
+        }
 
-    /* Subtle subtitle fade-in */
-    .subtitle-text {
-      color: var(--text-secondary);
-      opacity: 0;
-      transform: translateY(4px);
-      animation: fadeSlideUp 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.3s forwards;
-    }
+        .subtitle-text {
+            margin: 0.375rem 0 0;
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+            font-weight: 500;
+            letter-spacing: 0.08em;
+        }
 
-    @keyframes fadeSlideUp {
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 10px;
+            padding: 3px 10px;
+            border-radius: 9999px;
+            background: rgba(0, 255, 65, 0.06);
+            border: 1px solid rgba(0, 255, 65, 0.26);
+            font-size: 10.5px;
+            letter-spacing: 0.06em;
+            color: var(--text-secondary);
+        }
 
-    /* Orbital Ring Layer (JS smoothly rotates angle & pauses on hover) */
-    .orbit-ring {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-    }
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 9999px;
+            background: #00ff41;
+            box-shadow: 0 0 8px #00ff41;
+            animation: pulseDot 2.2s ease-in-out infinite;
+        }
 
-    /* Individual Orbital Node */
-    .orbit-node {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      width: var(--icon-size);
-      height: var(--icon-size);
-      margin-left: calc(var(--icon-size) / -2);
-      margin-top: calc(var(--icon-size) / -2);
-      pointer-events: auto;
-      will-change: transform;
-    }
+        @keyframes pulseDot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.45; transform: scale(0.85); }
+        }
 
-    .orbit-btn {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      border-radius: 9999px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background-color: var(--badge-bg);
-      color: var(--text-accent);
-      text-decoration: none;
-      cursor: pointer;
-      border: 1.5px solid var(--badge-border);
-      will-change: transform;
-      box-shadow:
-        0 8px 24px -6px rgba(0, 0, 0, 0.85),
-        0 0 14px var(--badge-shadow);
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-                  box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-                  border-color 0.28s ease,
-                  background-color 0.28s ease;
-    }
+        .orbit-ring {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+        }
 
-    .orbit-btn:hover,
-    .orbit-btn:focus-visible {
-      transform: scale(1.16);
-      outline: none;
-      background-color: rgba(0, 32, 10, 0.94);
-      border-color: #00ff41;
-      box-shadow:
-        0 0 24px rgba(0, 255, 65, 0.45),
-        0 0 0 5px rgba(0, 255, 65, 0.14);
-    }
+        .orbit-node {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: var(--icon-size);
+            height: var(--icon-size);
+            margin-left: calc(var(--icon-size) / -2);
+            margin-top: calc(var(--icon-size) / -2);
+            pointer-events: auto;
+            will-change: transform;
+        }
 
-    .orbit-btn:active {
-      transform: scale(1.04);
-    }
+        .orbit-btn {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at 30% 25%, rgba(0, 255, 65, 0.14), var(--badge-bg) 72%);
+            color: var(--text-accent);
+            text-decoration: none;
+            cursor: pointer;
+            border: 1.5px solid var(--badge-border);
+            box-shadow: 0 10px 26px -6px rgba(0, 0, 0, 0.88), 0 0 16px var(--badge-shadow);
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+        }
 
-    /* Crisp SVG sizing */
-    .orbit-btn svg {
-      width: 26px;
-      height: 26px;
-      filter: drop-shadow(0 0 5px rgba(0, 255, 65, 0.35));
-      transition: transform 0.28s ease, filter 0.28s ease;
-    }
+        .orbit-btn:hover,
+        .orbit-btn:focus-visible {
+            transform: scale(1.16);
+            outline: none;
+            border-color: #00ff41;
+            box-shadow: 0 0 28px rgba(0, 255, 65, 0.48), 0 0 0 6px rgba(0, 255, 65, 0.13);
+        }
 
-    .orbit-btn:hover svg {
-      transform: scale(1.06);
-      filter: drop-shadow(0 0 9px rgba(0, 255, 65, 0.75));
-    }
+        .orbit-btn svg {
+            width: 26px;
+            height: 26px;
+        }
 
-    /* Floating Terminal Tooltip */
-    .orbit-tooltip {
-      position: absolute;
-      bottom: calc(100% + 10px);
-      left: 50%;
-      transform: translateX(-50%) translateY(6px);
-      background: var(--tooltip-bg);
-      color: var(--tooltip-text);
-      border: 1px solid rgba(0, 255, 65, 0.45);
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
-      font-weight: 500;
-      letter-spacing: 0.03em;
-      padding: 5px 10px;
-      border-radius: 6px;
-      white-space: nowrap;
-      pointer-events: none;
-      opacity: 0;
-      box-shadow: 0 0 18px rgba(0, 255, 65, 0.22);
-      transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
-    }
+        .orbit-tooltip {
+            position: absolute;
+            bottom: calc(100% + 12px);
+            left: 50%;
+            transform: translateX(-50%) translateY(6px);
+            background: var(--tooltip-bg);
+            color: var(--tooltip-text);
+            border: 1px solid rgba(0, 255, 65, 0.48);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            padding: 5px 10px;
+            border-radius: 6px;
+            white-space: nowrap;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
 
-    .orbit-btn:hover .orbit-tooltip,
-    .orbit-btn:focus-visible .orbit-tooltip {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
+        .orbit-btn:hover .orbit-tooltip,
+        .orbit-btn:focus-visible .orbit-tooltip {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
 
-    /* Terminal Toast Notification */
-    .toast {
-      position: fixed;
-      bottom: 24px;
-      left: 50%;
-      transform: translateX(-50%) translateY(20px);
-      background: rgba(2, 16, 6, 0.96);
-      color: #00ff41;
-      border: 1px solid rgba(0, 255, 65, 0.55);
-      font-family: 'JetBrains Mono', monospace;
-      padding: 10px 18px;
-      border-radius: 8px;
-      font-size: 12.5px;
-      font-weight: 500;
-      box-shadow: 0 0 24px rgba(0, 255, 65, 0.22);
-      opacity: 0;
-      pointer-events: none;
-      z-index: 50;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
+        .hud-footer {
+            position: fixed;
+            bottom: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 15;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 6px 14px;
+            border-radius: 9999px;
+            background: rgba(3, 14, 7, 0.85);
+            border: 1px solid rgba(0, 255, 65, 0.25);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
 
-    /* Responsive layout for phones, compact screens and touch devices */
-    @media (max-width: 560px) {
-      .hub-stage {
-        min-height: 100svh;
-        min-height: 100dvh;
-        justify-content: center;
-        padding: max(1.5rem, env(safe-area-inset-top)) 1rem max(2rem, env(safe-area-inset-bottom));
-      }
-      .orbit-wrapper {
-        width: 100%;
-        max-width: 100%;
-        height: auto;
-        flex-direction: column;
-        gap: clamp(1.5rem, 6vw, 2.25rem);
-      }
-      .center-profile { max-width: 100%; }
-      .avatar-ring { width: clamp(88px, 25vw, 112px); height: clamp(88px, 25vw, 112px); }
-      .orbit-track { display: none; }
-      .orbit-ring {
-        position: static;
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        align-items: center;
-        gap: clamp(12px, 3.5vw, 18px);
-        width: min(100%, 340px);
-        padding: 0 4px;
-        pointer-events: auto;
-      }
-      .orbit-node {
-        position: relative;
-        top: auto;
-        left: auto;
-        flex: 0 0 auto;
-        margin: 0;
-        transform: none !important;
-      }
-      .orbit-btn {
-        width: clamp(52px, 14vw, 60px);
-        height: clamp(52px, 14vw, 60px);
-        touch-action: manipulation;
-      }
-      .orbit-btn svg { width: 24px; height: 24px; }
-      .orbit-tooltip { display: none; }
-      .subtitle-text { font-size: 10px; letter-spacing: .08em; }
-    }
+        .kbd-hint { display: inline-flex; align-items: center; gap: 5px; }
+        .kbd-key {
+            padding: 1px 5px;
+            border-radius: 4px;
+            background: rgba(0, 255, 65, 0.1);
+            border: 1px solid rgba(0, 255, 65, 0.3);
+            color: var(--text-accent);
+            font-size: 10px;
+        }
 
-    @media (max-width: 360px) {
-      .hub-stage { padding-left: 12px; padding-right: 12px; }
-      .orbit-ring { max-width: 280px; gap: 10px; }
-      .orbit-btn { width: 50px; height: 50px; }
-      .title-glow { font-size: 1.35rem; }
-    }
+        .blog-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            background: rgba(0, 4, 2, 0.72);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.28s ease;
+        }
+        .blog-backdrop.open { opacity: 1; pointer-events: auto; }
 
-    @media (max-height: 650px) and (min-width: 561px) {
-      .hub-stage { padding-top: 1rem; padding-bottom: 1.5rem; }
-      .orbit-wrapper { transform: scale(.86); }
-    }
+        .blog-panel {
+            position: fixed;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 45;
+            width: min(100%, 640px);
+            background: linear-gradient(180deg, rgba(4, 16, 8, 0.98) 0%, rgba(2, 8, 4, 0.99) 100%);
+            border-left: 1px solid rgba(0, 255, 65, 0.32);
+            transform: translateX(100%);
+            transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+            display: flex;
+            flex-direction: column;
+        }
+        .blog-panel.open { transform: translateX(0); }
 
-    @media (hover: none), (pointer: coarse) {
-      .avatar-ring:hover, .theme-toggle:hover { transform: none; }
-    }
+        .blog-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid rgba(0, 255, 65, 0.2);
+        }
 
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: .01ms !important;
-        animation-iteration-count: 1 !important;
-        scroll-behavior: auto !important;
-        transition-duration: .01ms !important;
-      }
-    }
-  </style>
+        .blog-header-left { display: flex; align-items: center; gap: 0.75rem; }
+        .blog-title { margin: 0; font-size: 1.125rem; font-weight: 600; color: var(--text-primary); }
+        .blog-sub { margin: 0; font-size: 11px; color: var(--text-secondary); }
 
+        .blog-btn {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            padding: 0.375rem 0.75rem;
+            border-radius: 6px;
+            border: 1px solid rgba(0, 255, 65, 0.32);
+            background: transparent;
+            color: var(--text-accent);
+            cursor: pointer;
+        }
+        .blog-btn:hover { background: rgba(0, 255, 65, 0.14); }
+        .hidden { display: none !important; }
+
+        .blog-scroll { flex: 1; overflow-y: auto; padding: 1.5rem; }
+        .blog-list { display: flex; flex-direction: column; gap: 1rem; }
+
+        .blog-card {
+            background: rgba(0, 255, 65, 0.03);
+            border: 1px solid rgba(0, 255, 65, 0.18);
+            border-radius: 12px;
+            padding: 1.15rem 1.25rem;
+            cursor: pointer;
+            transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+        }
+        .blog-card:hover {
+            border-color: rgba(0, 255, 65, 0.55);
+            background: rgba(0, 255, 65, 0.07);
+            transform: translateY(-2px);
+        }
+
+        .blog-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+        .blog-card h3 { margin: 0 0 0.4rem; font-size: 1.1rem; color: var(--text-primary); }
+        .blog-card p { margin: 0 0 0.75rem; font-size: 0.9rem; color: var(--text-muted); line-height: 1.55; }
+
+        .tags { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+        .tag-chip {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            padding: 2px 8px;
+            border-radius: 9999px;
+            background: rgba(0, 255, 65, 0.08);
+            border: 1px solid rgba(0, 255, 65, 0.25);
+            color: #7dff9f;
+        }
+
+        .blog-article h2 { margin: 0 0 0.75rem; font-size: 1.5rem; color: var(--text-primary); }
+        .blog-article-body { border-top: 1px solid rgba(0, 255, 65, 0.16); padding-top: 1.25rem; margin-top: 1rem; }
+        .blog-article p { color: rgba(226, 248, 232, 0.9); line-height: 1.72; font-size: 0.96rem; margin: 0 0 1.1rem; }
+        .blog-article h3 { font-family: 'Space Grotesk', sans-serif; font-size: 1.15rem; color: var(--text-primary); margin: 1.4rem 0 0.5rem; }
+        .blog-article pre {
+            background: rgba(0, 0, 0, 0.55);
+            border: 1px solid rgba(0, 255, 65, 0.24);
+            border-radius: 8px;
+            padding: 0.9rem 1rem;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.82rem;
+            color: #a4ffba;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 62px;
+            left: 50%;
+            transform: translateX(-50%) translateY(16px);
+            background: rgba(3, 18, 8, 0.96);
+            color: #00ff41;
+            border: 1px solid rgba(0, 255, 65, 0.55);
+            font-family: 'JetBrains Mono', monospace;
+            padding: 9px 18px;
+            border-radius: 8px;
+            font-size: 12.5px;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 60;
+            transition: opacity 0.25s ease, transform 0.3s ease;
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        @media (max-width: 560px) {
+            .orbit-wrapper { width: 100%; height: auto; flex-direction: column; gap: 2rem; }
+            .orbit-track, .orbit-track-inner { display: none; }
+            .orbit-ring {
+                position: static;
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 16px;
+                pointer-events: auto;
+            }
+            .orbit-node { position: relative; top: auto; left: auto; margin: 0; transform: none !important; }
+            .orbit-tooltip, .hud-footer .kbd-hint { display: none; }
+        }
+    </style>
+</head>
 <body>
-<!-- 2. Animated 3D Green Wireframe Terrain Canvas (Bottom Waves) -->
-<canvas aria-hidden="true" id="terrainCanvas"></canvas>
-<!-- Subtle CRT Scanline Layer -->
+<div aria-hidden="true" class="ambient-glow"></div>
 <div aria-hidden="true" class="scanline-overlay"></div>
-<!-- 3. Interactive Mouse-Only Green Sparks Canvas -->
-<canvas aria-hidden="true" id="particleCanvas"></canvas>
-<!-- Main Centered Orbital Hub -->
+
 <main class="hub-stage">
-<div class="orbit-wrapper" id="orbitWrapper">
-<!-- Faint green circular guide ring -->
-<div aria-hidden="true" class="orbit-track"></div>
-<!-- =================================================================
-           CENTER PROFILE (Avatar + Display Name + Subtitle)
-           SWAP INSTRUCTIONS:
-           1. To use your own photo/Memoji, uncomment the <img> tag below,
-              replace src="your-avatar.png", and remove the SVG placeholder.
-           2. Edit the <h1> and <p> text for your name and tagline.
-      ================================================================== -->
-<div class="center-profile">
-<div class="avatar-ring mb-4">
-<!--
-            PERSONAL AVATAR SLOT (Uncomment to use your own image):
-            <img src="your-avatar.png" alt="Jackson" class="avatar-img" />
-          -->
-<!-- Default Minimalist Terminal Avatar Placeholder -->
-<svg aria-label="Avatar placeholder" class="w-full h-full" viewbox="0 0 100 100">
-<defs>
-<radialgradient cx="50%" cy="45%" id="avatarGrad" r="60%">
-<stop offset="0%" stop-color="#052e16"></stop>
-<stop offset="100%" stop-color="#000501"></stop>
-</radialgradient>
-</defs>
-<rect fill="url(#avatarGrad)" height="100" width="100"></rect>
-<text aria-label="JD" font-family="Inter, sans-serif" font-size="34" font-weight="600" fill="#00ff41" text-anchor="middle" x="50" y="62">JD</text>
-</svg>
-</div>
-<!-- DISPLAY NAME -->
-<h1 class="font-display title-glow text-2xl sm:text-[26px] font-semibold tracking-tight leading-tight">
-          Jackson's Space
-        </h1>
-<!-- SUBTITLE / TAGLINE -->
-<p class="subtitle-text font-mono-term text-[11px] sm:text-xs font-medium mt-1.5 tracking-wider">
-          IST Student • Milwaukee WI.
-        </p>
-</div>
-<!-- =================================================================
-           ORBITAL ICON RING (7 Badges matching the reference layout)
-           SWAP INSTRUCTIONS:
-           Replace each href="..." URL and tooltip label as needed.
-           The Email button copies your email address with a toast popup.
-      ================================================================== -->
-<nav aria-label="Social and project links" class="orbit-ring" id="orbitRing">
-<!-- 1. GitHub (Top) -->
-<div class="orbit-node">
-<a aria-label="GitHub" class="orbit-btn" href="https://github.com/Jackson-Dempkey" rel="noopener noreferrer" target="_blank">
-<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
-<path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2z"></path>
-</svg>
-<span class="orbit-tooltip">./github</span>
-</a>
-</div>
-<!-- 2. Twitter / X (Top Right) -->
+    <div class="orbit-wrapper" id="orbitWrapper">
+        <div aria-hidden="true" class="orbit-track"></div>
+        <div aria-hidden="true" class="orbit-track-inner"></div>
 
-<!-- 3. Medium / Blog (Right) -->
-<div class="orbit-node">
-<a aria-label="Medium Blog" class="orbit-btn" href="PLACEHOLDER / ADD BLOG URL LATER" rel="noopener noreferrer" target="_blank">
-<svg aria-hidden="true" fill="currentColor" viewbox="0 0 24 24">
-<text font-family="Georgia, 'Times New Roman', serif" font-size="19" font-weight="700" text-anchor="middle" x="12" y="18.2">M</text>
-</svg>
-<span class="orbit-tooltip">./blog</span>
-</a>
-</div>
-<!-- 4. Server / Homelab (Bottom Right) -->
+        <div class="center-profile">
+            <div class="avatar-ring">
+                <svg aria-label="Avatar placeholder" width="118" height="118" viewBox="0 0 100 100">
+                    <defs>
+                        <radialGradient cx="50%" cy="40%" id="avatarGrad" r="65%">
+                            <stop offset="0%" stop-color="#09381d"></stop>
+                            <stop offset="100%" stop-color="#010803"></stop>
+                        </radialGradient>
+                    </defs>
+                    <rect fill="url(#avatarGrad)" height="100" width="100"></rect>
+                    <text font-family="Space Grotesk, sans-serif" font-size="34" font-weight="700" fill="#00ff41" text-anchor="middle" x="50" y="62">JD</text>
+                </svg>
+            </div>
 
-<!-- 5. Pf / Projects Portfolio (Bottom) -->
+            <h1 class="font-display title-glow">Jackson's Space</h1>
+            <p class="subtitle-text font-mono-term">IST Student &amp; Dev • Milwaukee, WI</p>
+            <div class="status-pill font-mono-term">
+                <span class="status-dot"></span>
+                <span>~/portfolio &amp; blog</span>
+            </div>
+        </div>
 
-<!-- 6. Music / Audio (Bottom Left) -->
+        <nav aria-label="Social and project links" class="orbit-ring" id="orbitRing">
+            <div class="orbit-node">
+                <a aria-label="GitHub Portfolio" class="orbit-btn" href="https://github.com/Jackson-Dempkey" rel="noopener noreferrer" target="_blank">
+                    <svg aria-hidden="true" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2z"></path>
+                    </svg>
+                    <span class="orbit-tooltip">./github</span>
+                </a>
+            </div>
 
-<!-- 7. Email (Left — Copies address with toast notification) -->
-<div class="orbit-node">
-<button aria-label="Copy Email Address" class="orbit-btn" data-email="me@jacksondempkey.com" id="emailBtn" type="button">
-<svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24">
-<rect height="14" rx="2" width="18" x="3" y="5"></rect>
-<path d="m3 7 9 6 9-6"></path>
-</svg>
-<span class="orbit-tooltip">./email</span>
-</button>
-</div>
-</nav>
-</div>
+            <div class="orbit-node">
+                <button aria-label="Open Personal Blog" class="orbit-btn" id="blogBtn" type="button">
+                    <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+                        <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path>
+                        <path d="M8 7h8"></path>
+                        <path d="M8 11h6"></path>
+                    </svg>
+                    <span class="orbit-tooltip">./blog</span>
+                </button>
+            </div>
+
+            <div class="orbit-node">
+                <button aria-label="Copy Email Address" class="orbit-btn" data-email="me@jacksondempkey.com" id="emailBtn" type="button">
+                    <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24">
+                        <rect height="14" rx="2" width="18" x="3" y="5"></rect>
+                        <path d="m3 7 9 6 9-6"></path>
+                    </svg>
+                    <span class="orbit-tooltip">./email</span>
+                </button>
+            </div>
+        </nav>
+    </div>
 </main>
-<!-- Toast Notification Element -->
+
+<footer class="hud-footer">
+    <span style="color:#00ff41;">jackson@dev:~$</span>
+    <span class="kbd-hint"><span class="kbd-key">B</span> blog</span>
+    <span class="kbd-hint"><span class="kbd-key">G</span> github</span>
+    <span class="kbd-hint"><span class="kbd-key">E</span> email</span>
+</footer>
+
+<div aria-hidden="true" class="blog-backdrop" id="blogBackdrop"></div>
+
+<aside aria-label="Personal blog" aria-modal="true" class="blog-panel" id="blogPanel" role="dialog">
+    <header class="blog-header">
+        <div class="blog-header-left">
+            <button class="blog-btn hidden" id="blogBackBtn" type="button">&lt;- back</button>
+            <div>
+                <h2 class="font-display blog-title">./blog</h2>
+                <p class="font-mono-term blog-sub">notes, build logs &amp; dev thoughts</p>
+            </div>
+        </div>
+        <button aria-label="Close blog" class="blog-btn" id="blogCloseBtn" type="button">esc / close</button>
+    </header>
+    <div class="blog-scroll" id="blogContent"></div>
+</aside>
+
 <div aria-live="polite" class="toast" id="toast" role="status">
-<svg class="w-4 h-4 text-[#00ff41]" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewbox="0 0 24 24">
-<polyline points="20 6 9 17 4 12"></polyline>
-</svg>
-<span id="toastMsg">copied to clipboard</span>
+    <span id="toastMsg">copied to clipboard</span>
 </div>
+
 <script>
-    /* =====================================================================
-       SHARED PERFORMANCE CONFIG & CACHED THEME VALUES
-       Reading CSS variables once avoids forced style recalcs every frame.
-    ===================================================================== */
-    const MAX_DPR = Math.min(window.devicePixelRatio || 1, 1.5);
-    const rootStyles = getComputedStyle(document.documentElement);
-    const WIREFRAME_RGB = rootStyles.getPropertyValue('--wireframe-rgb').trim() || '0, 255, 65';
-    const WIREFRAME_ALPHA = parseFloat(rootStyles.getPropertyValue('--wireframe-alpha')) || 0.42;
-    const ORBIT_RADIUS = parseFloat(rootStyles.getPropertyValue('--orbit-radius')) || 178;
-    /* 1. Email copy and confirmation */
+    const BLOG_POSTS = [
+        {
+            id: 'welcome-to-the-orbit',
+            title: 'Welcome to my corner of the internet',
+            date: 'Dec 31, 2026',
+            readTime: '2 min read',
+            tags: ['meta', 'web'],
+            excerpt: 'Why I built a minimalist orbital hub instead of a bloated portfolio template, and what I plan to write about here.',
+            body: `
+                    <p>I wanted a personal site that feels like opening a clean terminal window—fast, distraction-free, and genuinely mine.</p>
+                    <h3>What you'll find here</h3>
+                    <p>Short write-ups on programming projects, IST coursework, Linux tinkering, and side quests in audio production.</p>
+                    <pre><code>$ echo "Ship small things often."
+Ship small things often.</code></pre>
+                `
+        },
+        {
+            id: 'writing-cleaner-java-and-python',
+            title: 'Notes from building coursework in Java & Python',
+            date: 'Dec 18, 2026',
+            readTime: '4 min read',
+            tags: ['java', 'python', 'cs'],
+            excerpt: 'Practical habits that made object-oriented design and data structures click faster.',
+            body: `
+                    <p>Switching between Java's strict class hierarchies and Python's quick scripting highlights what both languages do best.</p>
+                    <h3>Keep state obvious</h3>
+                    <p>Small, single-purpose methods and early edge-case checks save far more time than clever one-liners.</p>
+                `
+        }
+    ];
+
+    const ORBIT_RADIUS = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--orbit-radius')) || 190;
+
     const toast = document.getElementById('toast');
     const toastMsg = document.getElementById('toastMsg');
     let toastTimer = null;
 
     function showToast(message) {
-      toastMsg.textContent = message;
-      toast.classList.add('show');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+        toastMsg.textContent = message;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
     }
 
     const emailBtn = document.getElementById('emailBtn');
-    emailBtn.addEventListener('click', () => {
-      const email = emailBtn.getAttribute('data-email');
-      const tempInput = document.createElement('textarea');
-      tempInput.value = email;
-      tempInput.style.position = 'fixed';
-      tempInput.style.opacity = '0';
-      document.body.appendChild(tempInput);
-      tempInput.select();
-      try {
-        document.execCommand('copy');
-        showToast(`> copied: ${email}`);
-      } catch (err) {
-        showToast(email);
-      }
-      document.body.removeChild(tempInput);
+    function copyEmail() {
+        const email = emailBtn.getAttribute('data-email');
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(email).then(() => showToast(`> copied: ${email}`)).catch(() => fallbackCopy(email));
+        } else {
+            fallbackCopy(email);
+        }
+    }
+    function fallbackCopy(email) {
+        const el = document.createElement('textarea');
+        el.value = email;
+        el.style.position = 'fixed';
+        el.style.opacity = '0';
+        document.body.appendChild(el);
+        el.select();
+        try { document.execCommand('copy'); showToast(`> copied: ${email}`); } catch { showToast(email); }
+        document.body.removeChild(el);
+    }
+    emailBtn.addEventListener('click', copyEmail);
+
+    const blogBtn = document.getElementById('blogBtn');
+    const blogPanel = document.getElementById('blogPanel');
+    const blogBackdrop = document.getElementById('blogBackdrop');
+    const blogCloseBtn = document.getElementById('blogCloseBtn');
+    const blogBackBtn = document.getElementById('blogBackBtn');
+    const blogContent = document.getElementById('blogContent');
+    let isBlogOpen = false;
+
+    function safeSetHash(hash) {
+        try {
+            if (hash) history.replaceState(null, '', hash);
+            else history.replaceState(null, '', window.location.pathname + window.location.search);
+        } catch (_) {}
+    }
+
+    function renderBlogList() {
+        blogBackBtn.classList.add('hidden');
+        blogContent.innerHTML = `<div class="blog-list">${BLOG_POSTS.map(post => `
+                <article class="blog-card" data-post-id="${post.id}">
+                    <div class="blog-meta font-mono-term"><span>${post.date}</span><span>${post.readTime}</span></div>
+                    <h3 class="font-display">${post.title}</h3>
+                    <p>${post.excerpt}</p>
+                    <div class="tags">${post.tags.map(t => `<span class="tag-chip">#${t}</span>`).join('')}</div>
+                </article>
+            `).join('')}</div>`;
+        blogContent.querySelectorAll('.blog-card').forEach(card => {
+            card.addEventListener('click', () => renderBlogPost(card.getAttribute('data-post-id')));
+        });
+    }
+
+    function renderBlogPost(postId) {
+        const post = BLOG_POSTS.find(p => p.id === postId);
+        if (!post) return renderBlogList();
+        blogBackBtn.classList.remove('hidden');
+        blogContent.innerHTML = `
+                <article class="blog-article">
+                    <div class="blog-meta font-mono-term"><span>${post.date} • ${post.readTime}</span></div>
+                    <h2 class="font-display">${post.title}</h2>
+                    <div class="tags">${post.tags.map(t => `<span class="tag-chip">#${t}</span>`).join('')}</div>
+                    <div class="blog-article-body">${post.body}</div>
+                </article>
+            `;
+        blogContent.scrollTop = 0;
+    }
+
+    function openBlog() {
+        isBlogOpen = true;
+        renderBlogList();
+        blogBackdrop.classList.add('open');
+        blogPanel.classList.add('open');
+        safeSetHash('#blog');
+    }
+
+    function closeBlog() {
+        isBlogOpen = false;
+        blogBackdrop.classList.remove('open');
+        blogPanel.classList.remove('open');
+        if (window.location.hash === '#blog') safeSetHash('');
+    }
+
+    blogBtn.addEventListener('click', openBlog);
+    blogCloseBtn.addEventListener('click', closeBlog);
+    blogBackdrop.addEventListener('click', closeBlog);
+    blogBackBtn.addEventListener('click', renderBlogList);
+
+    window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        const key = e.key.toLowerCase();
+        if (key === 'escape' && isBlogOpen) closeBlog();
+        else if (key === 'b' && !isBlogOpen) openBlog();
+        else if (key === 'g' && !isBlogOpen) window.open('https://github.com/Jackson-Dempkey', '_blank', 'noopener,noreferrer');
+        else if (key === 'e' && !isBlogOpen) copyEmail();
     });
-    /* 2. Orbital ring animation */
+
     const orbitWrapper = document.getElementById('orbitWrapper');
     const orbitNodes = Array.from(document.querySelectorAll('.orbit-node'));
     const orbitNodeCount = orbitNodes.length;
     const TWO_PI = Math.PI * 2;
-    let orbitAngle = -Math.PI / 2; // Start first icon (GitHub) directly at 12 o'clock
+    let orbitAngle = -Math.PI / 2;
     let isOrbitPaused = false;
     const ORBIT_SPEED = 0.00018;
 
@@ -548,259 +680,33 @@
     orbitWrapper.addEventListener('mouseleave', () => { isOrbitPaused = false; });
 
     function stepOrbit(now, dt) {
-      if (window.innerWidth <= 560) return;
-      if (!isOrbitPaused) {
-        orbitAngle += ORBIT_SPEED * dt;
-      }
-      const radius = ORBIT_RADIUS;
-      for (let i = 0; i < orbitNodeCount; i++) {
-        const theta = orbitAngle + (i * TWO_PI) / orbitNodeCount;
-        const bob = Math.sin(now * 0.0014 + i * 1.1) * 4;
-        const x = Math.cos(theta) * radius;
-        const y = Math.sin(theta) * radius + bob;
-        orbitNodes[i].style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
-      }
-    }
-
-    /* =====================================================================
-       5. ANIMATED 3D GREEN WIREFRAME TERRAIN (Zero shadowBlur, Batched Paths)
-       - Optimal 42x16 grid density with pre-computed edge Gaussian weights.
-       - Batches all lines into a minimal number of stroke() calls.
-    ===================================================================== */
-    const terrainCanvas = document.getElementById('terrainCanvas');
-    const tCtx = terrainCanvas.getContext('2d');
-    const TERRAIN_COLS = 42;
-    const TERRAIN_ROWS = 16;
-    let tw = 0, th = 0;
-    let mouseX = 0.5, mouseY = 0.5;
-    let smoothMX = 0.5, smoothMY = 0.5;
-
-    // Pre-allocated coordinate buffers & static X-axis edge weights
-    const gridX = new Float32Array(TERRAIN_ROWS * (TERRAIN_COLS + 1));
-    const gridY = new Float32Array(TERRAIN_ROWS * (TERRAIN_COLS + 1));
-    const xNorms = new Float32Array(TERRAIN_COLS + 1);
-    const edgeHeights = new Float32Array(TERRAIN_COLS + 1);
-
-    for (let c = 0; c <= TERRAIN_COLS; c++) {
-      const xn = (c / TERRAIN_COLS) * 2 - 1;
-      xNorms[c] = xn;
-      const edgeLeft = Math.exp(-Math.pow((xn + 0.72) / 0.34, 2)) * 1.35;
-      const edgeRight = Math.exp(-Math.pow((xn - 0.78) / 0.32, 2)) * 1.2;
-      edgeHeights[c] = edgeLeft + edgeRight;
-    }
-
-    function resizeTerrain() {
-      tw = window.innerWidth;
-      th = window.innerHeight;
-      terrainCanvas.width = Math.floor(tw * MAX_DPR);
-      terrainCanvas.height = Math.floor(th * MAX_DPR);
-      tCtx.setTransform(MAX_DPR, 0, 0, MAX_DPR, 0, 0);
-    }
-
-    window.addEventListener('mousemove', (e) => {
-      mouseX = e.clientX / window.innerWidth;
-      mouseY = e.clientY / window.innerHeight;
-      spawnCursorSparks(e.clientX, e.clientY);
-    }, { passive: true });
-
-    window.addEventListener('touchmove', (e) => {
-      if (e.touches && e.touches.length > 0) {
-        const touch = e.touches[0];
-        spawnCursorSparks(touch.clientX, touch.clientY);
-      }
-    }, { passive: true });
-
-    function stepTerrain(now) {
-      const time = now * 0.001;
-      smoothMX += (mouseX - smoothMX) * 0.05;
-      smoothMY += (mouseY - smoothMY) * 0.05;
-
-      tCtx.clearRect(0, 0, tw, th);
-
-      const stride = TERRAIN_COLS + 1;
-      const parallaxX = (smoothMX - 0.5) * 55;
-      const parallaxY = (smoothMY - 0.5) * 18;
-      const baseY = th * 0.96 + parallaxY;
-      const halfW = tw * 0.5;
-      const spanX = tw * 0.58;
-      const tWave1 = time * 0.55;
-      const tWave2 = time * 0.42;
-      const tRipple = time * 0.8;
-      const mxOffset = smoothMX - 0.5;
-
-      for (let r = 0; r < TERRAIN_ROWS; r++) {
-        const zNorm = r / (TERRAIN_ROWS - 1);
-        const depthScale = 0.72 + zNorm * 0.52;
-        const yOffset = (1 - zNorm) * (th * 0.19);
-        const edgeScale = 0.45 + zNorm * 0.65;
-        const zW1 = zNorm * 3.1;
-        const zW2 = zNorm * 4.4;
-        const zRip = zNorm * 2.5;
-        const pShift = parallaxX * (1 - zNorm);
-        const rowBase = r * stride;
-
-        for (let c = 0; c <= TERRAIN_COLS; c++) {
-          const xn = xNorms[c];
-          const wave1 = Math.sin(xn * 4.6 + tWave1 + zW1) * 0.28;
-          const wave2 = Math.cos(xn * 3.2 - tWave2 + zW2) * 0.22;
-          const ripple = Math.sin((xn + mxOffset) * 6.5 - zRip + tRipple) * 0.14;
-          const h = edgeHeights[c] * edgeScale + wave1 + wave2 + ripple;
-
-          gridX[rowBase + c] = halfW + xn * spanX * depthScale + pShift;
-          gridY[rowBase + c] = baseY - yOffset - h * 52 * depthScale;
+        if (window.innerWidth <= 560) return;
+        if (!isOrbitPaused && !isBlogOpen) orbitAngle += ORBIT_SPEED * dt;
+        for (let i = 0; i < orbitNodeCount; i++) {
+            const theta = orbitAngle + (i * TWO_PI) / orbitNodeCount;
+            const bob = Math.sin(now * 0.0014 + i * 1.1) * 4;
+            const x = Math.cos(theta) * ORBIT_RADIUS;
+            const y = Math.sin(theta) * ORBIT_RADIUS + bob;
+            orbitNodes[i].style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
         }
-      }
-
-      // Layer 1: subtle wider translucent glow stroke (replaces expensive shadowBlur)
-      tCtx.lineWidth = 2.6;
-      tCtx.strokeStyle = `rgba(${WIREFRAME_RGB}, ${(WIREFRAME_ALPHA * 0.16).toFixed(3)})`;
-      tCtx.beginPath();
-      for (let r = 0; r < TERRAIN_ROWS; r++) {
-        const rowBase = r * stride;
-        tCtx.moveTo(gridX[rowBase], gridY[rowBase]);
-        for (let c = 1; c <= TERRAIN_COLS; c++) {
-          tCtx.lineTo(gridX[rowBase + c], gridY[rowBase + c]);
-        }
-      }
-      tCtx.stroke();
-
-      // Layer 2: crisp horizontal green wireframe lines (batched in 3 depth bands)
-      tCtx.lineWidth = 1.05;
-      for (let band = 0; band < 3; band++) {
-        const startR = Math.floor((band * TERRAIN_ROWS) / 3);
-        const endR = Math.floor(((band + 1) * TERRAIN_ROWS) / 3);
-        const midFade = Math.pow(1 - (startR + endR) / (2 * TERRAIN_ROWS), 0.72) * 0.8 + 0.2;
-        tCtx.strokeStyle = `rgba(${WIREFRAME_RGB}, ${(WIREFRAME_ALPHA * midFade).toFixed(3)})`;
-        tCtx.beginPath();
-        for (let r = startR; r < endR; r++) {
-          const rowBase = r * stride;
-          tCtx.moveTo(gridX[rowBase], gridY[rowBase]);
-          for (let c = 1; c <= TERRAIN_COLS; c++) {
-            tCtx.lineTo(gridX[rowBase + c], gridY[rowBase + c]);
-          }
-        }
-        tCtx.stroke();
-      }
-
-      // Layer 3: vertical perspective lines (single batched path)
-      tCtx.strokeStyle = `rgba(${WIREFRAME_RGB}, ${(WIREFRAME_ALPHA * 0.52).toFixed(3)})`;
-      tCtx.beginPath();
-      for (let c = 0; c <= TERRAIN_COLS; c++) {
-        tCtx.moveTo(gridX[c], gridY[c]);
-        for (let r = 1; r < TERRAIN_ROWS; r++) {
-          tCtx.lineTo(gridX[r * stride + c], gridY[r * stride + c]);
-        }
-      }
-      tCtx.stroke();
     }
 
-    /* =====================================================================
-       6. MOUSE-ONLY TERMINAL GREEN SPARKS (Zero-Allocation Swap-Remove)
-       - Capped at 50 active particles.
-       - Simple crisp circle fills with no shadowBlur or radial gradients.
-    ===================================================================== */
-    const particleCanvas = document.getElementById('particleCanvas');
-    const pCtx = particleCanvas.getContext('2d');
-    const MAX_SPARKS = 50;
-    const cursorSparks = [];
-    let pw = 0, ph = 0;
-
-    function resizeParticles() {
-      pw = window.innerWidth;
-      ph = window.innerHeight;
-      particleCanvas.width = Math.floor(pw * MAX_DPR);
-      particleCanvas.height = Math.floor(ph * MAX_DPR);
-      pCtx.setTransform(MAX_DPR, 0, 0, MAX_DPR, 0, 0);
-    }
-
-    function spawnCursorSparks(x, y) {
-      for (let i = 0; i < 2; i++) {
-        if (cursorSparks.length >= MAX_SPARKS) {
-          // Overwrite oldest slot directly without allocating
-          const recycle = cursorSparks[0];
-          recycle.x = x + (Math.random() - 0.5) * 10;
-          recycle.y = y + (Math.random() - 0.5) * 10;
-          recycle.vx = (Math.random() - 0.5) * 1.4;
-          recycle.vy = (Math.random() - 0.5) * 1.4 - 0.45;
-          recycle.size = 1.6 + Math.random() * 2.2;
-          recycle.life = 1;
-          recycle.decay = 0.025 + Math.random() * 0.018;
-        } else {
-          cursorSparks.push({
-            x: x + (Math.random() - 0.5) * 10,
-            y: y + (Math.random() - 0.5) * 10,
-            vx: (Math.random() - 0.5) * 1.4,
-            vy: (Math.random() - 0.5) * 1.4 - 0.45,
-            size: 1.6 + Math.random() * 2.2,
-            life: 1,
-            decay: 0.025 + Math.random() * 0.018
-          });
-        }
-      }
-    }
-
-    function stepParticles(dtScale) {
-      pCtx.clearRect(0, 0, pw, ph);
-      if (cursorSparks.length === 0) return;
-
-      for (let i = cursorSparks.length - 1; i >= 0; i--) {
-        const sp = cursorSparks[i];
-        sp.x += sp.vx * dtScale;
-        sp.y += sp.vy * dtScale;
-        sp.life -= sp.decay * dtScale;
-
-        if (sp.life <= 0) {
-          // Swap-remove dead particle in O(1) without shifting array
-          const last = cursorSparks.pop();
-          if (i < cursorSparks.length) {
-            cursorSparks[i] = last;
-          }
-          continue;
-        }
-
-        const r = sp.size * sp.life;
-        pCtx.globalAlpha = sp.life * 0.4;
-        pCtx.fillStyle = '#00ff41';
-        pCtx.beginPath();
-        pCtx.arc(sp.x, sp.y, r * 2.2, 0, TWO_PI);
-        pCtx.fill();
-
-        pCtx.globalAlpha = sp.life * 0.95;
-        pCtx.fillStyle = '#c8ffd2';
-        pCtx.beginPath();
-        pCtx.arc(sp.x, sp.y, r, 0, TWO_PI);
-        pCtx.fill();
-      }
-      pCtx.globalAlpha = 1;
-    }
-
-    /* =====================================================================
-       7. SINGLE UNIFIED 60 FPS ANIMATION LOOP & RESIZE HANDLER
-    ===================================================================== */
     let lastFrameTime = performance.now();
-
     function animate(now) {
-      const dt = Math.min(now - lastFrameTime, 50);
-      lastFrameTime = now;
-      const dtScale = dt / 16.667;
-
-      stepOrbit(now, dt);
-      stepTerrain(now);
-      stepParticles(dtScale);
-
-      requestAnimationFrame(animate);
+        const dt = Math.min(now - lastFrameTime, 50);
+        lastFrameTime = now;
+        stepOrbit(now, dt);
+        requestAnimationFrame(animate);
     }
 
-    function handleResize() {
-      resizeTerrain();
-      resizeParticles();
+    function init() {
+        if (window.location.hash === '#blog') openBlog();
+        stepOrbit(performance.now(), 0);
+        requestAnimationFrame(animate);
     }
 
-    window.addEventListener('resize', handleResize, { passive: true });
-    window.addEventListener('load', () => {
-      handleResize();
-      lastFrameTime = performance.now();
-      requestAnimationFrame(animate);
-    });
-  </script>
+    if (document.readyState === 'complete' || document.readyState === 'interactive') init();
+    else window.addEventListener('DOMContentLoaded', init);
+</script>
 </body>
+</html>
